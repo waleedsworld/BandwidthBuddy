@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Virtualenvs
+.venv/
+venv/
+.agent-tmp/
+
+# py2app / build output
+build/
+dist/
+
+# macOS
+.DS_Store
+._*
+
+# BandwidthBuddy runtime data
+*.csv
+!tests/**/*.csv
