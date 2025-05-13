@@ -1,0 +1,4 @@
+# BandwidthBuddy runtime dependencies
+rumps>=0.4.0
+
+# Dev / test only (install with: pip install -r requirements-dev.txt)

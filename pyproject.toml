@@ -1,0 +1,19 @@
+[project]
+name = "bandwidthbuddy"
+version = "1.0.0"
+description = "A friendly macOS menu-bar network monitor (per-app bandwidth, alerts, one-click kill)."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Waleed Ajmal" }]
+dependencies = ["rumps>=0.4.0"]
+
+[project.scripts]
+bandwidthbuddy = "bandwidthbuddy.app:main"
+
+[tool.setuptools]
+packages = ["bandwidthbuddy"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
