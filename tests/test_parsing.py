@@ -11,6 +11,8 @@ from bandwidthbuddy.parsing import (
     human_readable,
     parse_nettop_output,
     strip_pid,
+    summarize_by_group,
+    summarize_log,
     usage_bar,
 )
 
@@ -77,3 +79,42 @@ def test_usage_bar():
     assert usage_bar(5, 10, 0.5).startswith("🟥")
     assert usage_bar(0.4, 1, 0.5).startswith("🟩")
     assert usage_bar(5, 0, 0.5) == ""  # guard against div-by-zero
+
+
+def test_summarize_by_group():
+    records = [
+        {"process": "Google Chrome", "group": "Browser", "delta": 2.0},
+        {"process": "Arc", "group": "Browser", "delta": 1.5},
+        {"process": "Spotify", "group": "Extras", "delta": 0.5},
+        {"process": "idle", "group": "System", "delta": 0.0},  # no traffic -> dropped
+    ]
+    summary = summarize_by_group(records)
+    # Browser is summed (2.0 + 1.5) and lands on top; the idle group is gone.
+    assert summary[0] == {"group": "Browser", "mb": 3.5}
+    assert {"group": "Extras", "mb": 0.5} in summary
+    assert all(row["group"] != "System" for row in summary)
+
+
+def test_summarize_log_aggregates_and_ranks():
+    rows = [
+        {"timestamp": "2026-06-01T10:00:00", "process": "Chrome", "group": "Browser", "mb": "2"},
+        {"timestamp": "2026-06-01T10:00:10", "process": "Chrome", "group": "Browser", "mb": "3"},
+        {"timestamp": "2026-06-01T10:00:10", "process": "Spotify", "group": "Extras", "mb": "1"},
+        {"timestamp": "2026-06-01T10:00:20", "process": "", "group": "Extras", "mb": "9"},  # no name
+        {"timestamp": "2026-06-01T10:00:20", "process": "Bad", "group": "Extras", "mb": "n/a"},  # unparseable
+    ]
+    summary = summarize_log(rows, top_n=5)
+    assert summary[0] == {"process": "Chrome", "group": "Browser", "mb": 5.0}
+    names = [r["process"] for r in summary]
+    assert names == ["Chrome", "Spotify"]  # blank + unparseable rows skipped
+
+
+def test_summarize_log_date_filter_and_topn():
+    rows = [
+        {"timestamp": "2026-06-01T09:00:00", "process": "A", "group": "X", "mb": "5"},
+        {"timestamp": "2026-06-02T09:00:00", "process": "B", "group": "X", "mb": "4"},
+        {"timestamp": "2026-06-02T09:30:00", "process": "C", "group": "X", "mb": "1"},
+    ]
+    only_2nd = summarize_log(rows, top_n=1, on_date="2026-06-02")
+    assert only_2nd == [{"process": "B", "group": "X", "mb": 4.0}]
+    assert summarize_log([], top_n=5) == []
