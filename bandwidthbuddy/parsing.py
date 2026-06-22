@@ -101,3 +101,64 @@ def usage_bar(mb_used: float, max_mb: float, red_threshold_mb: float, bar_length
 def bytes_to_mb(num_bytes: float) -> float:
     """Convert bytes to megabytes, rounded to 2 dp."""
     return round(num_bytes / BYTES_PER_MB, 2)
+
+
+def summarize_by_group(records: List[dict], usage_key: str = "delta") -> List[dict]:
+    """Roll the current window's per-process usage up into per-group totals.
+
+    Takes the live records produced during a refresh (each carrying a ``group``
+    and a numeric usage figure under ``usage_key`` — MB, by default) and returns
+    ``[{"group", "mb"}, ...]`` sorted by ``mb`` descending. Groups that saw no
+    traffic this window are dropped, so the caller can show a clean at-a-glance
+    "who's using what" breakdown. Pure and macOS-free, so it's unit tested.
+    """
+    totals: Dict[str, float] = {}
+    for item in records:
+        used = float(item.get(usage_key, 0) or 0)
+        if used <= 0:
+            continue
+        group = item.get("group") or "Unknown"
+        totals[group] = totals.get(group, 0.0) + used
+
+    summary = [{"group": group, "mb": round(mb, 2)} for group, mb in totals.items()]
+    summary.sort(key=itemgetter("mb"), reverse=True)
+    return summary
+
+
+def summarize_log(rows, top_n: int = 5, on_date: str = None) -> List[dict]:
+    """Aggregate CSV usage-log rows into a "top talkers" leaderboard.
+
+    ``rows`` is any iterable of mappings with ``timestamp``, ``process``,
+    ``group`` and ``mb`` keys — exactly what ``csv.DictReader`` yields from the
+    ``~/.bandwidthbuddy/usage.csv`` file the app writes each refresh. Usage is
+    summed per process across every row, and the ``top_n`` heaviest come back as
+    ``[{"process", "group", "mb"}, ...]`` sorted descending.
+
+    Pass ``on_date`` as a ``YYYY-MM-DD`` string to count only rows whose ISO
+    ``timestamp`` falls on that day (handy for a "today so far" digest). Rows
+    with unparseable ``mb`` values are skipped rather than crashing the report.
+    """
+    totals: Dict[str, float] = {}
+    groups: Dict[str, str] = {}
+    for row in rows:
+        timestamp = (row.get("timestamp") or "")
+        if on_date and not timestamp.startswith(on_date):
+            continue
+        process = (row.get("process") or "").strip()
+        if not process:
+            continue
+        try:
+            mb = float(row.get("mb") or 0)
+        except (TypeError, ValueError):
+            continue
+        if mb <= 0:
+            continue
+        totals[process] = totals.get(process, 0.0) + mb
+        groups[process] = row.get("group") or "Unknown"
+
+    summary = [
+        {"process": process, "group": groups[process], "mb": round(mb, 2)}
+        for process, mb in totals.items()
+    ]
+    summary.sort(key=itemgetter("mb"), reverse=True)
+    return summary[: max(top_n, 0)]

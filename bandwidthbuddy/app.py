@@ -19,6 +19,8 @@ from .parsing import (
     bytes_to_mb,
     human_readable,
     parse_nettop_output,
+    summarize_by_group,
+    summarize_log,
     usage_bar,
 )
 
@@ -67,6 +69,22 @@ class BandwidthBuddyApp(rumps.App):
                     csv.writer(fh).writerow(["timestamp", "process", "group", "mb"])
         except OSError as exc:  # pragma: no cover - defensive
             print(f"[BandwidthBuddy] could not open log: {exc}")
+
+    def _read_log_digest(self, top_n: int, on_date: str = None) -> list[dict]:
+        """Aggregate the CSV usage log into a "top talkers" leaderboard.
+
+        Reads the same file ``_log_usage`` writes and hands the rows to the pure
+        ``summarize_log`` helper. Returns an empty list if logging is off or the
+        file isn't there yet, so the menu builder can just skip the section.
+        """
+        if not config.LOG_ENABLED or not os.path.exists(config.LOG_PATH):
+            return []
+        try:
+            with open(config.LOG_PATH, newline="") as fh:
+                rows = list(csv.DictReader(fh))
+        except OSError:  # pragma: no cover - defensive
+            return []
+        return summarize_log(rows, top_n=top_n, on_date=on_date)
 
     def _log_usage(self, live_usage: list[dict]) -> None:
         if not config.LOG_ENABLED or not live_usage:
@@ -141,6 +159,24 @@ class BandwidthBuddyApp(rumps.App):
             for item in items:
                 group_menu.add(self._process_item(item, max_mb))
             self.menu.add(group_menu)
+
+        # Per-group totals for this window — a quick "who's using what" summary.
+        group_totals = summarize_by_group(live_usage)
+        if group_totals:
+            self.menu.add(None)
+            totals_menu = rumps.MenuItem("📊 Group Totals (this window)")
+            for row in group_totals:
+                totals_menu.add(rumps.MenuItem(f"{row['group']}: {row['mb']} MB"))
+            self.menu.add(totals_menu)
+
+        # Today's heaviest talkers, rolled up from the CSV usage log.
+        today = _dt.date.today().isoformat()
+        top_talkers = self._read_log_digest(config.TOP_N, on_date=today)
+        if top_talkers:
+            talkers_menu = rumps.MenuItem("📈 Today's Top Talkers")
+            for row in top_talkers:
+                talkers_menu.add(rumps.MenuItem(f"{row['process']}: {row['mb']} MB"))
+            self.menu.add(talkers_menu)
 
         self.menu.add(None)
         self.menu.add(rumps.MenuItem("Quit", callback=rumps.quit_application))

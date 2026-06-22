@@ -28,6 +28,8 @@ It's small, it's honest, and it minds its own business (everything stays on your
 - **⚙️ Adjustable on the fly** — set that alert threshold from the menu, no restart needed. *(new)*
 - **⏸ Pause / resume** — silence the polling when you don't want it. *(new)*
 - **📝 Usage logging** — every refresh appends a tidy CSV to `~/.bandwidthbuddy/usage.csv` so you can chart your day later. *(new)*
+- **📊 Group totals** — a one-glance "who's using what" roll-up of this window's traffic by category. *(new)*
+- **📈 Today's Top Talkers** — a running leaderboard of the day's heaviest apps, rolled up straight from the usage log. *(new)*
 - **💀 Kill / Super-Kill** — end a misbehaving process, or force-kill it with `sudo` if it's being stubborn.
 
 <div align="center">
@@ -73,6 +75,8 @@ Click the menu-bar icon to open the drop-down:
 - **Grouped view** — the same processes filed by category.
 - Hover any process → **Kill Process** or **Super Kill (sudo)**.
 - **⚙︎ Alert Threshold…** — type a new MB limit and hit save.
+- **📊 Group Totals (this window)** — this refresh's traffic summed per category.
+- **📈 Today's Top Talkers** — the day's biggest consumers so far, from the log.
 - **⏸ Pause Monitoring** — take a breather.
 
 ## 🎛️ Configuration
@@ -141,7 +145,7 @@ It's a native macOS menu-bar app, so there's nothing to host on the web — the 
 ## 🗺️ Roadmap
 
 - Real per-app throttling (the honest "coming soon" — macOS makes this genuinely hard).
-- A little usage-history chart built from the CSV log.
+- A little usage-history chart built from the CSV log — the **Today's Top Talkers** digest is the first step. ✅
 - A custom menu-bar icon.
 
 ## 🤝 Contributing
