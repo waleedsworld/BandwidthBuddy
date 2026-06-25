@@ -6,7 +6,22 @@
 
 *Because your ISP won't tell you which app is quietly eating your Wi-Fi — but BandwidthBuddy will.*
 
-<img src="docs/media/menu.png" alt="BandwidthBuddy live in the macOS menu bar" width="420">
+[![Platform: macOS](https://img.shields.io/badge/platform-macOS%2010.15%2B-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Built with rumps](https://img.shields.io/badge/UI-rumps-2ea44f)](https://github.com/jaredks/rumps)
+[![Tests: pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Zero telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#-privacy)
+
+<br>
+
+<img src="assets/bandwidthbuddy-menu.png" alt="BandwidthBuddy live in the macOS menu bar" width="640">
+
+<sub>Live per-app throughput, right where you can see it — the menu-bar title, the Top 5 Consumers fly-out, and green/red usage bars.</sub>
+
+<br>
+
+**Live demo:** deploying soon
 
 </div>
 
@@ -25,25 +40,27 @@ It's small, it's honest, and it minds its own business (everything stays on your
 - **🚦 At-a-glance usage bars** — green when calm, red when an app is guzzling.
 - **🗂 Smart grouping** — processes get filed under *Browser*, *Programming & IDE*, *Extras*, *System*, or *Unknown*.
 - **🔔 Threshold alerts** — a macOS notification fires when any app blows past your MB limit.
-- **⚙️ Adjustable on the fly** — set that alert threshold from the menu, no restart needed. *(new)*
-- **⏸ Pause / resume** — silence the polling when you don't want it. *(new)*
-- **📝 Usage logging** — every refresh appends a tidy CSV to `~/.bandwidthbuddy/usage.csv` so you can chart your day later. *(new)*
-- **📊 Group totals** — a one-glance "who's using what" roll-up of this window's traffic by category. *(new)*
-- **📈 Today's Top Talkers** — a running leaderboard of the day's heaviest apps, rolled up straight from the usage log. *(new)*
+- **⚙️ Adjustable on the fly** — set that alert threshold from the menu, no restart needed.
+- **⏸ Pause / resume** — silence the polling when you don't want it.
+- **📝 Usage logging** — every refresh appends a tidy CSV to `~/.bandwidthbuddy/usage.csv` so you can chart your day later.
+- **📊 Group totals** — a one-glance "who's using what" roll-up of this window's traffic by category.
+- **📈 Today's Top Talkers** — a running leaderboard of the day's heaviest apps, rolled up straight from the usage log.
 - **💀 Kill / Super-Kill** — end a misbehaving process, or force-kill it with `sudo` if it's being stubborn.
 
 <div align="center">
-<img src="docs/media/actions.png" alt="Per-process Kill / Super Kill actions" width="480">
+<img src="docs/media/menu.png" alt="BandwidthBuddy menu drop-down" width="420">
+&nbsp;&nbsp;
+<img src="docs/media/actions.png" alt="Per-process Kill / Super Kill actions" width="420">
 </div>
 
 ## ⚙️ Prerequisites
 
-- **macOS** (Catalina or later — it leans on `nettop`, which ships with the OS)
+- **macOS** (Catalina / 10.15 or later — it leans on `nettop`, which ships with the OS)
 - **Python 3.8+**
 
 That's genuinely it. `nettop` is already on your Mac.
 
-## 🛠️ Installation
+## 🚀 Quickstart
 
 Copy-paste, top to bottom — no assumed knowledge:
 
@@ -99,7 +116,22 @@ BB_ALERT_MB=8 BB_REFRESH_SECONDS=5 python -m bandwidthbuddy
 
 You can also add your own apps to the group buckets in `bandwidthbuddy/config.py`.
 
-## 🧰 Project layout
+## 🏗️ Architecture
+
+The design rule that keeps this maintainable: **all the real logic lives in `parsing.py`** as plain, dependency-free functions, so it can be unit-tested on any machine. `app.py` is a thin shell that wires those functions into the menu — nothing worth testing hides behind `rumps`.
+
+```mermaid
+flowchart LR
+    nettop["macOS nettop<br/>(per-process bytes)"] -->|raw text| fetch["app.py · fetch_nettop()"]
+    fetch --> parse["parsing.py<br/>parse · diff · group · format"]
+    config["config.py<br/>thresholds · groups · env vars"] --> parse
+    parse --> menu["rumps menu bar<br/>Top N · groups · usage bars"]
+    parse --> alert["threshold alert<br/>(macOS notification)"]
+    parse --> log["~/.bandwidthbuddy/usage.csv"]
+    menu -->|Kill / Super Kill| kill["subprocess: kill / sudo kill"]
+```
+
+### Project layout
 
 ```
 bandwidthbuddy/
@@ -113,8 +145,6 @@ tests/
 run_app.py           # entry point (also used by the .app build)
 setup.py             # py2app packaging
 ```
-
-The trick that keeps this maintainable: **all the real logic lives in `parsing.py`** as plain functions with no `rumps`/macOS dependency, so it can be unit-tested on any machine. `app.py` is a thin shell that just wires those functions into the menu.
 
 ## 🧪 Running the tests
 
@@ -138,9 +168,9 @@ python setup.py py2app
 open "dist/BandwidthBuddy.app"
 ```
 
-## 🌐 Live demo
+## 🔒 Privacy
 
-It's a native macOS menu-bar app, so there's nothing to host on the web — the screenshots above show it in the wild. *(Live demo — deploying soon for the companion usage dashboard.)*
+Everything happens locally. BandwidthBuddy reads `nettop` on your own machine, keeps its optional CSV log under your home directory, and phones home to exactly nobody — no accounts, no analytics, no network calls of its own.
 
 ## 🗺️ Roadmap
 
